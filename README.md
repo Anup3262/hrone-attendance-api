@@ -4,6 +4,15 @@ FastAPI + MongoDB implementation of the HROne assignment: punch-in/out with
 business rules (R1–R10), manual corrections with an audit trail, and analytics
 endpoints built on MongoDB aggregation pipelines.
 
+## Try the rules without MongoDB
+
+Run `python -m unittest discover -s tests -v` from the repository root with Python 3.10+.
+The [tests](tests/test_rules.py) use only the standard library.
+
+For a 22:00–06:00 shift starting December 31 in India, a January 1 punch at
+00:15 belongs to December 31. The API counts 135 minutes from the scheduled start.
+[Shift calculations](app/rules.py) use that attendance date even when the calendar year changes.
+
 ## Setup
 
 ```bash
@@ -14,6 +23,8 @@ cp .env.example .env   # set MONGO_URI / MONGO_DB
 python sample_seed.py  # loads the sample documents
 uvicorn app.main:app --port 8000 --reload
 ```
+
+Open [Swagger UI](http://localhost:8000/docs) to try requests against the local server. Check [health](http://localhost:8000/health) first.
 
 Real environment variables take priority over `.env`. All indexes are created
 at startup, idempotently. `GET /health` returns 200 only when MongoDB answers
@@ -42,13 +53,11 @@ a ping.
 - `GET /admin/explain/{endpoint}` — `explain("executionStats")` of the exact
   query/pipeline each endpoint builds.
 
-`REVIEW.md` lists every defect found in the starter; `DECISIONS.md` answers
+[Starter review](REVIEW.md) documents the original issues. [Design decisions](DECISIONS.md) answers
 the five design questions.
 
 ## Notes
 
-- Nothing is missing from the contract; every endpoint in `openapi.yaml`
-  is implemented.
 - Instants cross the API boundary as epoch milliseconds; MongoDB stores
   BSON datetimes. All datetimes are truncated to whole seconds (R1) and all
   rounding is half-up via `Decimal` (R4, R8).
